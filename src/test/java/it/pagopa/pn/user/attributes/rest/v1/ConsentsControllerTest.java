@@ -3,6 +3,7 @@ package it.pagopa.pn.user.attributes.rest.v1;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import it.pagopa.pn.commons.utils.MDCUtils;
 import it.pagopa.pn.user.attributes.config.PnUserattributesConfig;
 import it.pagopa.pn.user.attributes.exceptions.PnForbiddenException;
 import it.pagopa.pn.user.attributes.middleware.db.entities.ConsentEntity;
@@ -659,5 +660,40 @@ class ConsentsControllerTest {
                 .anyMatch(event -> event.getFormattedMessage() != null
                         && event.getFormattedMessage().contains("xPagopaPnCxId=" + RECIPIENTID));
         assertThat(cxIdPresentInLog).isTrue();
+    }
+
+    @Test
+    void consentAction_SERCQ_auditLogContainsPrefixedCxId() {
+        String url = "/user-consents/v1/consents/{consentType}?version={version}"
+                .replace("{consentType}", CONSENTYPE_SERCQ)
+                .replace("{version}", VERSION);
+
+        ConsentActionDto consentAction = new ConsentActionDto();
+        consentAction.setAction(ConsentActionDto.ActionEnum.ACCEPT);
+
+        when(svc.consentAction(Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
+                .thenReturn(Mono.just(new Object()));
+        when(config.isSercqEnabled()).thenReturn(true);
+
+        Logger auditLogger = (Logger) LoggerFactory.getLogger("it.pagopa.pn.commons.log.PnAuditLog");
+        ListAppender<ILoggingEvent> listAppender = new ListAppender<>();
+        listAppender.start();
+        auditLogger.addAppender(listAppender);
+
+        webTestClient.put()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(consentAction)
+                .header(PA_ID, RECIPIENTID)
+                .header(CX_ID, RECIPIENTID)
+                .header(PA_CX_TYPE, CX_TYPE)
+                .exchange()
+                .expectStatus().isOk();
+
+        auditLogger.detachAppender(listAppender);
+
+        assertThat(listAppender.list).hasSizeGreaterThanOrEqualTo(2)
+                .allSatisfy(event -> assertThat(event.getMDCPropertyMap())
+                        .containsEntry(MDCUtils.MDC_CX_ID_KEY, CX_TYPE + "-" + RECIPIENTID));
     }
 }
