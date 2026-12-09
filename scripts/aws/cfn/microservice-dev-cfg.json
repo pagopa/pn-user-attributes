@@ -1,5 +1,6 @@
 {
   "Parameters" : {
+    "EnableCdcEsmLagAlarms": "true",
     "HeaderValueExternalChannelCxId": "pn-delivery-001",
     "IoActivationSendOlderThanDays": "7",
     "ValidationCodeMaxAttempts": "2",
