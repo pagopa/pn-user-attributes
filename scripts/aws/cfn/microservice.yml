@@ -361,6 +361,16 @@ Parameters:
     Description: Java tool options for the Fargate tasks
 
 
+  CdcEsmLagAlarmThresholdMillis:
+    Type: Number
+    Default: 7200000
+  CdcEsmLagPeriodSeconds:
+    Type: Number
+    Default: 60
+  CdcEsmLagAlarmEvaluationPeriods:
+    Type: Number
+    Default: 1
+
 Conditions:
   UseExternalChannelMock: !Equals [ !Ref ExternalChannelBaseUrl, "Mock" ]
   HaveToDefineVpcs: !Equals ["true", !Ref PutIntoVpc]
@@ -680,6 +690,19 @@ Resources:
 
 
   # CDC to PecValidationExpiredLambda Event Manager
+  PecValidationExpiredKinesisLagAlarm:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub "${TemplateBucketBaseUrl}/fragments/esm-alarm.yaml"
+      Parameters:
+        AlarmName: !Sub "${ProjectName}-PecValidationExpiredLambda-Mapping-IteratorAge-Alarm"
+        AlarmSNSTopicArn: !Ref AlarmSNSTopicArn
+        EventSourceMappingUUID: !Ref PecValidationExpiredLambdaKinesisSource
+        LagThresholdMillis: !Ref CdcEsmLagAlarmThresholdMillis
+        PeriodSeconds: !Ref CdcEsmLagPeriodSeconds
+        EvaluationPeriods: !Ref CdcEsmLagAlarmEvaluationPeriods
+        TreatMissingData: notBreaching
+
   PecValidationExpiredLambdaKinesisSource:
     Type: AWS::Lambda::EventSourceMapping
     DependsOn: PecValidationExpiredLambdaPolicy
