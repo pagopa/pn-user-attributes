@@ -357,7 +357,7 @@ Parameters:
 
   JavaToolOptions:
     Type: String
-    Default: ''
+    Default: '--add-modules=java.instrument --add-opens=java.base/java.lang=ALL-UNNAMED'
     Description: Java tool options for the Fargate tasks
 
 
@@ -429,6 +429,7 @@ Resources:
         LogAlarmStrategyV1: !Ref LogAlarmStrategy
         CpuArchitecture: !Ref CpuArchitecture
         JavaToolOptions: !Ref JavaToolOptions
+        JavaVersion: '25'
 
   UserAttributesMicroserviceTaskManagedPolicy:
     Type: AWS::IAM::ManagedPolicy
